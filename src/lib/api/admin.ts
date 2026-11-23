@@ -326,6 +326,10 @@ export const saveEventSlot = (eventId: string, s: SlotInput) =>
 
 export const deleteEventSlot = (slotId: string) => rpc<SlotResult>('admin_delete_event_slot', { p_slot_id: slotId })
 
+/** Mark a session postponed ("new date soon"); saving a new date or time later puts it back on the schedule. */
+export const postponeEventSlot = (slotId: string, notify: boolean) =>
+  rpc<SlotResult>('admin_postpone_event_slot', { p_slot_id: slotId, p_notify: notify })
+
 export async function getVenueNames(): Promise<string[]> {
   const { data, error } = await supabase.from('venues').select('name').order('name')
   if (error) throw new Error(error.message)

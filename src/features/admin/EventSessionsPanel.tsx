@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Plus, Trash2 } from 'lucide-react'
+import { PauseCircle, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { deleteEventSlot, getVenueNames, saveEventSlot } from '@/lib/api/admin'
+import { deleteEventSlot, getVenueNames, postponeEventSlot, saveEventSlot } from '@/lib/api/admin'
 import { slotDate } from '@/lib/eventDisplay'
 import type { Event, EventScheduleSlot } from '@/types'
 import { Panel, selectClass } from './AdminUI'
@@ -158,6 +158,16 @@ function SessionRow({
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const postpone = useMutation({
+    mutationFn: () => postponeEventSlot(d.slotId!, notify),
+    onSuccess: (res) => {
+      if (!res.success) return toast.error(res.message)
+      toast.success(res.message)
+      onSaved()
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   function submit() {
     if (!d.date) return toast.error('Pick a date.')
     if (!!d.start !== !!d.end) return toast.error('Give both a start and an end time, or leave both empty for timing TBA.')
@@ -170,7 +180,7 @@ function SessionRow({
       {isNew && <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">New session (not saved yet)</p>}
       {initial.postponed && (
         <p className="text-xs font-bold uppercase tracking-wider text-comic-red-deep mb-2">
-          Postponed: shown as “new date soon”. Save a new date or start time to put it back on the schedule.
+          Postponed: shown as “new date soon”. Change the date or start time and save to put it back on the schedule.
         </p>
       )}
       <div className="grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr_1.6fr] gap-3">
@@ -211,6 +221,22 @@ function SessionRow({
             }}
           >
             <Trash2 className="w-4 h-4" /> {isNew ? 'Discard' : 'Remove'}
+          </Button>
+        )}
+        {!isNew && !initial.postponed && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={postpone.isPending}
+            onClick={() => {
+              const told = notify ? ' Registered students will be told.' : ''
+              if (window.confirm(`Postpone this session? It will show as “new date soon” until you save a new date.${told}`)) {
+                postpone.mutate()
+              }
+            }}
+          >
+            <PauseCircle className="w-4 h-4" /> Postpone
           </Button>
         )}
         <Button type="button" size="sm" disabled={!dirty} isLoading={save.isPending} onClick={submit}>
