@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Plus, Trophy, X } from 'lucide-react'
+import { Plus, Search, Trophy, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getEventEntrants, getWinnersForEvent, setWinners, type Entrant } from '@/lib/api/admin'
@@ -99,20 +99,13 @@ export default function AdminWinners() {
                   </legend>
                   {slots.map((value, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <select
+                      <EntrantPicker
+                        entrants={entrants.data}
                         value={value}
-                        onChange={(e) => setSlot(p, i, e.target.value)}
-                        className={`${selectClass} flex-1 min-w-0`}
-                        aria-label={`${PLACE_NAME[p]} place${slots.length > 1 ? `, winner ${i + 1}` : ''}`}
-                      >
-                        <option value="">— None —</option>
-                        {entrants.data.map((en: Entrant) => (
-                          <option key={keyOf(en)} value={keyOf(en)}>
-                            {en.kind === 'team' ? `Team ${en.label}` : en.label}
-                            {en.detail ? ` — ${en.detail}` : ''}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(v) => setSlot(p, i, v)}
+                        taken={chosen.filter((k) => k !== value)}
+                        label={`${PLACE_NAME[p]} place${slots.length > 1 ? `, winner ${i + 1}` : ''}`}
+                      />
                       {slots.length > 1 && (
                         <button
                           type="button"
@@ -149,6 +142,139 @@ export default function AdminWinners() {
           </form>
           </fieldset>
         </Panel>
+      )}
+    </div>
+  )
+}
+
+const entrantName = (en: Entrant) => (en.kind === 'team' ? `Team ${en.label}` : en.label)
+
+/**
+ * Pick one entrant by typing any part of a team name, student name, class or member. A native select only jumps by
+ * first letter (and every team starts with "Team"), so this searches the whole text instead.
+ */
+function EntrantPicker({
+  entrants,
+  value,
+  onChange,
+  taken,
+  label,
+}: {
+  entrants: Entrant[]
+  value: string
+  onChange: (key: string) => void
+  /** Entries already picked elsewhere; they stay in the list, marked. */
+  taken: string[]
+  label: string
+}) {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const listId = useId()
+  const selected = entrants.find((en) => keyOf(en) === value)
+
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const matches = entrants
+    .filter((en) => {
+      const text = `${en.label} ${en.detail ?? ''}`.toLowerCase()
+      return words.every((w) => text.includes(w))
+    })
+    .slice(0, 50)
+
+  function pick(en: Entrant) {
+    onChange(keyOf(en))
+    setQuery('')
+    setOpen(false)
+  }
+
+  if (selected) {
+    return (
+      <div className={`${selectClass} flex-1 min-w-0 flex items-center justify-between gap-2`} aria-label={label}>
+        <span className="min-w-0 truncate">
+          <strong>{entrantName(selected)}</strong>
+          {selected.detail && <span className="font-normal text-ink/60"> · {selected.detail}</span>}
+        </span>
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          className="shrink-0 text-xs font-bold text-ink/60 hover:text-ink hover:underline"
+          aria-label={`Change ${label.toLowerCase()}`}
+        >
+          Change
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative flex-1 min-w-0">
+      <Search className="w-4 h-4 text-ink/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+      <input
+        type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-label={label}
+        autoComplete="off"
+        placeholder="Type a team, name, class or member…"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setOpen(true)
+          setActive(0)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            setOpen(true)
+            setActive((a) => Math.min(a + 1, matches.length - 1))
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            setActive((a) => Math.max(a - 1, 0))
+          } else if (e.key === 'Enter') {
+            e.preventDefault()
+            if (open && matches[active]) pick(matches[active])
+          } else if (e.key === 'Escape') {
+            setOpen(false)
+          }
+        }}
+        className={`${selectClass} w-full pl-9`}
+      />
+      {open && (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute z-20 mt-1 left-0 right-0 max-h-72 overflow-y-auto rounded-xl border-2 border-ink bg-paper shadow-lg"
+        >
+          {matches.length === 0 ? (
+            <li className="px-3 py-2 text-sm font-normal text-ink/60">No entry matches “{query}”.</li>
+          ) : (
+            matches.map((en, i) => {
+              const k = keyOf(en)
+              return (
+                <li
+                  key={k}
+                  role="option"
+                  aria-selected={i === active}
+                  // mousedown, not click: it fires before the input's blur closes the list.
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    pick(en)
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                  className={`px-3 py-2 text-sm cursor-pointer ${i === active ? 'bg-gutter' : ''}`}
+                >
+                  <span className="font-bold">{entrantName(en)}</span>
+                  {taken.includes(k) && <span className="ml-1 text-xs font-bold text-comic-red-deep">(already picked)</span>}
+                  {en.detail && <span className="block text-xs font-normal text-ink/60 truncate">{en.detail}</span>}
+                </li>
+              )
+            })
+          )}
+        </ul>
       )}
     </div>
   )
