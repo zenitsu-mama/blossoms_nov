@@ -77,7 +77,7 @@ export default function AdminOverview() {
         <StatTile
           label="Completed requirement"
           value={t.students_completed.toLocaleString()}
-          sub={`${data.rules.min_chosen} chosen + ${data.rules.mandatory_total} mandatory · ${percent(t.students_completed, t.students)}`}
+          sub={`${data.rules.min_chosen} chosen + mandatory (${data.rules.mandatory_held} of ${data.rules.mandatory_total} held) · ${percent(t.students_completed, t.students)}`}
           tone="text-primary"
         />
       </div>
