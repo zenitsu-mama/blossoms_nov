@@ -45,8 +45,8 @@ export default function AdminOverview() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-72" />
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          {[0, 1, 2, 3, 4].map((i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-28" />
           ))}
         </div>
@@ -56,6 +56,17 @@ export default function AdminOverview() {
   if (isError || !data) return <ErrorState description={(error as Error)?.message} retry={() => refetch()} />
 
   const t = data.totals
+  const n = (x: number) => x.toLocaleString()
+  // Present and absent marks, added up event by event (a student at 3 events counts 3 times).
+  const chosenEvents = data.by_event.filter((e) => !e.is_mandatory)
+  const mandatoryEvents = data.by_event.filter((e) => e.is_mandatory)
+  const sum = (rows: typeof data.by_event, key: 'present' | 'absent') => rows.reduce((total, e) => total + e[key], 0)
+  const chosenPresent = sum(chosenEvents, 'present')
+  const mandatoryPresent = sum(mandatoryEvents, 'present')
+  const absentMarks = sum(data.by_event, 'absent')
+  // Students present at one or more chosen events, counted once (from the per-class table).
+  const chosenStudents = data.by_class.reduce((total, c) => total + c.attended, 0)
+  const takingSignUps = chosenEvents.filter((e) => e.registration_enabled && !e.registration_closed).length
 
   return (
     <div className="space-y-8">
@@ -69,15 +80,47 @@ export default function AdminOverview() {
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatTile label="Students on the list" value={t.students.toLocaleString()} sub={`${t.accounts_linked.toLocaleString()} signed in · ${percent(t.accounts_linked, t.students)}`} tone="text-primary" />
-        <StatTile label="Students registered" value={t.students_registered.toLocaleString()} sub={`${percent(t.students_registered, t.students)} of all students`} tone="text-blossoms-blue" />
-        <StatTile label="Registrations" value={t.registrations.toLocaleString()} sub={`${t.teams} teams · ${t.events} events open`} tone="text-blossoms-pink" />
-        <StatTile label="Students attended" value={t.students_present.toLocaleString()} sub={`${t.attendance_marked.toLocaleString()} attendance marks`} tone="text-blossoms-green" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatTile
+          label="Students on the list"
+          value={n(t.students)}
+          sub={`${n(t.accounts_linked)} have signed in (${percent(t.accounts_linked, t.students)})`}
+          hint="Everyone in the uploaded student list, counted once."
+          tone="text-primary"
+        />
+        <StatTile
+          label="Students registered"
+          value={n(t.students_registered)}
+          sub={`${percent(t.students_registered, t.students)} of all students`}
+          hint="Students with at least one registration, counted once. Includes students added to a team by a teammate, even if they never signed in."
+          tone="text-blossoms-blue"
+        />
+        <StatTile
+          label="Registrations"
+          value={n(t.registrations)}
+          sub={`${n(t.teams)} teams · ${takingSignUps} events taking sign-ups`}
+          hint="One per student per event: a team of 5 counts as 5. Cancelled registrations are not counted."
+          tone="text-blossoms-pink"
+        />
+        <StatTile
+          label="Attendances at chosen events"
+          value={n(chosenPresent)}
+          sub={`${n(mandatoryPresent)} more at mandatory events · ${n(absentMarks)} marked absent`}
+          hint="Present marks added up event by event: a student at 3 events counts 3 times. Mandatory events are not included."
+          tone="text-blossoms-green"
+        />
+        <StatTile
+          label="Students who attended"
+          value={n(t.students_present)}
+          sub={`${n(chosenStudents)} of them at a chosen event`}
+          hint="Students marked present at least once, at any event (mandatory included), counted once."
+          tone="text-blossoms-green"
+        />
         <StatTile
           label="Completed requirement"
-          value={t.students_completed.toLocaleString()}
-          sub={`${data.rules.min_chosen} chosen + mandatory (${data.rules.mandatory_held} of ${data.rules.mandatory_total} held) · ${percent(t.students_completed, t.students)}`}
+          value={n(t.students_completed)}
+          sub={`${percent(t.students_completed, t.students)} of all students`}
+          hint={`Present at ${data.rules.min_chosen} or more chosen events, and not marked absent at any mandatory event held so far (${data.rules.mandatory_held} of ${data.rules.mandatory_total} held).`}
           tone="text-primary"
         />
       </div>

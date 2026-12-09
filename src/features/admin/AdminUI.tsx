@@ -51,12 +51,26 @@ export function PageHeader({ title, description, actions }: { title: string; des
   )
 }
 
-export function StatTile({ label, value, sub, tone = 'text-ink' }: { label: string; value: React.ReactNode; sub?: string; tone?: string }) {
+export function StatTile({
+  label,
+  value,
+  sub,
+  hint,
+  tone = 'text-ink',
+}: {
+  label: string
+  value: React.ReactNode
+  sub?: string
+  /** One plain sentence saying exactly what is counted. */
+  hint?: string
+  tone?: string
+}) {
   return (
-    <div className="comic-card p-5 bg-white">
+    <div className="comic-card p-5 bg-white flex flex-col">
       <p className={cn('font-display text-4xl tabular-nums', tone)}>{value}</p>
       <p className="text-sm font-bold text-ink mt-1">{label}</p>
-      {sub && <p className="text-xs text-ink/50 mt-0.5">{sub}</p>}
+      {sub && <p className="text-xs font-semibold text-ink/75 mt-0.5">{sub}</p>}
+      {hint && <p className="text-xs text-ink/60 mt-2 pt-2 border-t border-ink/10">{hint}</p>}
     </div>
   )
 }

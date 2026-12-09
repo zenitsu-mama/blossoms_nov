@@ -66,7 +66,7 @@ export default function AdminAttendance() {
     phone: (r) => r.phone,
     session: (r) => r.session_starts_at,
     attendance: (r) => (r.attendance_status === 'present' ? 0 : r.attendance_status === 'absent' ? 1 : 2),
-  })
+  }, { key: 'student', dir: 'asc' }) // Alphabetical by name, like the printed lists.
 
   const present = roster.filter((r) => r.attendance_status === 'present').length
   const absent = roster.filter((r) => r.attendance_status === 'absent').length
@@ -93,10 +93,10 @@ export default function AdminAttendance() {
     if (ok) remove.mutate(r)
   }
 
-  // Everyone registered in the chosen session, by team then name.
+  // Everyone registered in the chosen session, alphabetical by name (same order as the list on screen).
   const sessionRows = roster
     .filter((r) => session === 'all' || (session === 'none' ? !r.session_starts_at : r.session_starts_at === session))
-    .sort((a, b) => (a.team_name ?? '').localeCompare(b.team_name ?? '') || a.full_name.localeCompare(b.full_name))
+    .sort((a, b) => a.full_name.localeCompare(b.full_name) || a.register_number.localeCompare(b.register_number))
   // Sign-in sheet: everyone present (for mandatory events, everyone not marked absent).
   const presentRows = sessionRows.filter((r) => (mandatory ? r.attendance_status !== 'absent' : r.attendance_status === 'present'))
   // Everyone marked absent.
@@ -120,10 +120,22 @@ export default function AdminAttendance() {
     downloadCsv(`${kind}-${name}.csv`, csv)
   }
 
+  // Unmarked students in the chosen session (or everyone, with all sessions shown).
+  const unmarkedRows = sessionRows.filter((r) => !r.attendance_status)
+
   function markRest(status: 'present' | 'absent') {
-    const ids = roster.filter((r) => !r.attendance_status).map((r) => r.student_id)
+    const ids = unmarkedRows.map((r) => r.student_id)
     if (!ids.length) return
-    void confirmDialog(`Mark ${ids.length} unmarked students as ${status}?`, { title: 'Mark the rest', confirmLabel: `Mark ${status}` }).then((ok) => ok && mark.mutate({ ids, status }))
+    const where = session === 'all' ? '' : ' in this session'
+    const warning =
+      mandatory && status === 'absent'
+        ? ' This is a mandatory event, so they will not meet the participation requirement.'
+        : ''
+    void confirmDialog(`Mark ${ids.length} unmarked students${where} as ${status}?${warning}`, {
+      title: 'Mark the rest',
+      confirmLabel: `Mark ${ids.length} ${status}`,
+      danger: status === 'absent',
+    }).then((ok) => ok && mark.mutate({ ids, status }))
   }
 
   return (
@@ -203,13 +215,13 @@ export default function AdminAttendance() {
               <Button size="sm" variant="outline" onClick={() => exportList(sessionRows, 'attendance')} disabled={!sessionRows.length} title="Everyone registered, with whether they were present, absent or not marked, as a CSV">
                 <Download className="w-4 h-4" /> Full attendance ({sessionRows.length})
               </Button>
-              {unmarked > 0 && !mandatory && canEdit && (
+              {unmarkedRows.length > 0 && canEdit && (
                 <>
                   <Button size="sm" variant="outline" onClick={() => markRest('present')} disabled={mark.isPending}>
-                    Rest present
+                    Rest present ({unmarkedRows.length})
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => markRest('absent')} disabled={mark.isPending}>
-                    Rest absent
+                    Rest absent ({unmarkedRows.length})
                   </Button>
                 </>
               )}
@@ -218,7 +230,8 @@ export default function AdminAttendance() {
         >
           {mandatory && (
             <p className="text-sm text-ink/60 -mt-2 mb-3">
-              Everyone counts as present once the event is held. Only mark the students who were absent.
+              Everyone counts as present once the event is held. Mark the students who were absent, or mark the ones who came
+              and use Rest absent for everyone else.
             </p>
           )}
           <DataTable>
