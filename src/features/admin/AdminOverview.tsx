@@ -56,14 +56,12 @@ export default function AdminOverview() {
   if (isError || !data) return <ErrorState description={(error as Error)?.message} retry={() => refetch()} />
 
   const t = data.totals
-  // Every event added together. A mandatory event has every student on its list; once it is held, everyone counts as
-  // a participant unless marked absent (as on the attendance page). Other events: registrations and present marks.
-  const mandatory = data.by_event.filter((e) => e.is_mandatory)
+  // Every event added together. A mandatory event has every student on its list, except Non Theme, where each class
+  // sends one team, so it is left out of registrations.
+  const mandatory = data.by_event.filter((e) => e.is_mandatory && e.slug !== 'non-theme')
   const registrations = t.registrations + mandatory.length * t.students
-  const participants = data.by_event.reduce(
-    (total, e) => total + (e.is_mandatory ? (e.held ? t.students - e.absent : 0) : e.present),
-    0
-  )
+  // Students marked present, added up over every event: the total of the Present column in the events table below.
+  const participants = data.by_event.reduce((total, e) => total + e.present, 0)
 
   return (
     <div className="space-y-8">
