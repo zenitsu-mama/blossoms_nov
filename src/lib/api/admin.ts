@@ -49,6 +49,8 @@ export interface DashboardStats {
     event_format: string
     event_date: string | null
     is_mandatory: boolean
+    /** Held yet (migration 036): completed, attendance taken, or its first day has come. */
+    held?: boolean
     registration_closed: boolean
     registration_enabled: boolean
     registrations: number

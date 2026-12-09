@@ -56,8 +56,14 @@ export default function AdminOverview() {
   if (isError || !data) return <ErrorState description={(error as Error)?.message} retry={() => refetch()} />
 
   const t = data.totals
-  // Total present marks at every event except mandatory ones (everyone counts as present there unless marked absent).
-  const participants = data.by_event.filter((e) => !e.is_mandatory).reduce((total, e) => total + e.present, 0)
+  // Every event added together. A mandatory event has every student on its list; once it is held, everyone counts as
+  // a participant unless marked absent (as on the attendance page). Other events: registrations and present marks.
+  const mandatory = data.by_event.filter((e) => e.is_mandatory)
+  const registrations = t.registrations + mandatory.length * t.students
+  const participants = data.by_event.reduce(
+    (total, e) => total + (e.is_mandatory ? (e.held ? t.students - e.absent : 0) : e.present),
+    0
+  )
 
   return (
     <div className="space-y-8">
@@ -73,7 +79,7 @@ export default function AdminOverview() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatTile label="Students on the list" value={t.students.toLocaleString()} tone="text-primary" />
-        <StatTile label="Total registrations" value={t.registrations.toLocaleString()} tone="text-blossoms-pink" />
+        <StatTile label="Total registrations" value={registrations.toLocaleString()} tone="text-blossoms-pink" />
         <StatTile label="Total participants" value={participants.toLocaleString()} tone="text-blossoms-green" />
       </div>
 
