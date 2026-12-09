@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { getFestTotals } from '@/lib/api/events'
 import { createScope, createTimeline, stagger } from 'animejs'
 import { ClashScene } from '@/features/public/landing/ClashScene'
 import { ComicFlipStory } from '@/features/public/landing/ComicFlipStory'
@@ -45,6 +47,26 @@ function buildHeroExit(section: HTMLElement) {
     .add('.landing-scroll-cue', { opacity: [1, 0], duration: 250 }, 0)
 }
 
+/** Live fest totals under the logo. Refreshes every minute; hidden if the database can't be reached. */
+function FestTotalsBoard() {
+  const { data, isError } = useQuery({ queryKey: ['fest-totals'], queryFn: getFestTotals, refetchInterval: 60_000 })
+  if (isError || data === null) return null
+  const stats = [
+    { label: 'Total registrations', value: data?.registrations },
+    { label: 'Total participants', value: data?.participants },
+  ]
+  return (
+    <dl className="landing-stats" aria-label="Blossoms so far">
+      {stats.map((s) => (
+        <div key={s.label} className="landing-stat">
+          <dt className="landing-stat-label font-comic-sub">{s.label}</dt>
+          <dd className="landing-stat-num">{s.value === undefined ? '—' : s.value.toLocaleString('en-IN')}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function LandingHero({ animateIn, ready, onOpenSchedule }: Omit<HomeLandingProps, 'onOpenAnnouncements'>) {
   const root = useRef<HTMLElement>(null)
   useScrollScene(root, buildHeroExit)
@@ -67,6 +89,7 @@ function LandingHero({ animateIn, ready, onOpenSchedule }: Omit<HomeLandingProps
         <h1 className="landing-hero-logo">
           <img src={blossomsLogoUrl} alt="Blossoms: Be the best, 2026–27" />
         </h1>
+        <FestTotalsBoard />
         <p className="landing-caption font-comic-sub">Your campus. Your story.</p>
         <p className="landing-hero-lede">
           The annual cultural festival of CHRIST (Deemed to be University). Art, literary, stage

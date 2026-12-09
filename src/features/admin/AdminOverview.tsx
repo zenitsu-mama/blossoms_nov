@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
 import { getDashboardStats } from '@/lib/api/admin'
+import { getFestTotals } from '@/lib/api/events'
 import { formatDay } from '@/lib/eventDisplay'
 import { DataTable, PageHeader, Panel, SortTh, StatTile, percent, useSort } from './AdminUI'
 
@@ -16,6 +17,7 @@ export default function AdminOverview() {
     queryFn: getDashboardStats,
     refetchInterval: 60_000,
   })
+  const { data: totals } = useQuery({ queryKey: ['fest-totals'], queryFn: getFestTotals, refetchInterval: 60_000 })
 
   // Hooks stay above the early returns below.
   const lowClasses = useMemo(
@@ -56,12 +58,8 @@ export default function AdminOverview() {
   if (isError || !data) return <ErrorState description={(error as Error)?.message} retry={() => refetch()} />
 
   const t = data.totals
-  // Every event added together. A mandatory event has every student on its list, except Non Theme, where each class
-  // sends one team, so it is left out of registrations.
-  const mandatory = data.by_event.filter((e) => e.is_mandatory && e.slug !== 'non-theme')
-  const registrations = t.registrations + mandatory.length * t.students
-  // Students marked present, added up over every event: the total of the Present column in the events table below.
-  const participants = data.by_event.reduce((total, e) => total + e.present, 0)
+  // Same two totals as the front page (public_fest_totals, migration 037).
+  const fmt = (x: number | undefined) => (x === undefined ? '…' : x.toLocaleString())
 
   return (
     <div className="space-y-8">
@@ -77,8 +75,8 @@ export default function AdminOverview() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatTile label="Students on the list" value={t.students.toLocaleString()} tone="text-primary" />
-        <StatTile label="Total registrations" value={registrations.toLocaleString()} tone="text-blossoms-pink" />
-        <StatTile label="Total participants" value={participants.toLocaleString()} tone="text-blossoms-green" />
+        <StatTile label="Total registrations" value={fmt(totals?.registrations)} tone="text-blossoms-pink" />
+        <StatTile label="Total participants" value={fmt(totals?.participants)} tone="text-blossoms-green" />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

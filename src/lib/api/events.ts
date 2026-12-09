@@ -172,6 +172,21 @@ export function buildSchedule(rows: ScheduleRow[]): ScheduleEntry[] {
     })
 }
 
+export interface FestTotals {
+  /** Registrations, plus every student for each mandatory event except Non Theme and Photography (migration 037). */
+  registrations: number
+  /** Present marks added up over every event. */
+  participants: number
+}
+
+/** Live fest totals for the front page and the admin Overview; null when the database can't be reached. */
+export async function getFestTotals(): Promise<FestTotals | null> {
+  if (!isSupabaseConfigured) return null
+  const { data, error } = await supabase.rpc('public_fest_totals')
+  if (error) throw new Error(error.message)
+  return data as FestTotals
+}
+
 /** The live timetable (drafts included, cancelled events left out); the built-in copy only if the database is unreachable. */
 export async function getSchedule(): Promise<ScheduleEntry[]> {
   if (isSupabaseConfigured) {

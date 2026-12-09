@@ -70,6 +70,57 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 18px;
+  /* Logo and live totals sit at the top of the hero, not in the middle. */
+  align-self: start;
+}
+
+/* Live totals under the logo: two comic panels. */
+.landing-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+}
+
+.landing-stat {
+  display: flex;
+  flex-direction: column-reverse; /* number above its label; the label stays first for screen readers */
+  min-width: 190px;
+  padding: 10px 18px 12px;
+  background: var(--color-caption-cream, #fff8e7);
+  border: 3px solid var(--color-ink-deep);
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--color-ink-deep);
+}
+
+.landing-stat:first-child {
+  transform: rotate(-1deg);
+}
+
+.landing-stat:nth-child(2) {
+  transform: rotate(1deg);
+}
+
+.landing-stat-num {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.2vw, 60px);
+  line-height: 1;
+  color: var(--color-blossoms-purple);
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-stat:nth-child(2) .landing-stat-num {
+  color: var(--color-comic-red-deep, #b3122e);
+}
+
+.landing-stat-label {
+  margin: 4px 0 0;
+  font-size: clamp(13px, 1.1vw, 16px);
+  font-weight: 800;
+  color: var(--color-ink-deep);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .landing-hero-logo {
@@ -602,8 +653,20 @@
     text-align: center;
   }
 
-  .landing-actions {
+  .landing-actions,
+  .landing-stats {
     justify-content: center;
+  }
+
+  .landing-stats {
+    width: min(100%, 520px);
+    flex-wrap: nowrap;
+  }
+
+  .landing-stat {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 8px 10px 10px;
   }
 
   .landing-hero-art {
