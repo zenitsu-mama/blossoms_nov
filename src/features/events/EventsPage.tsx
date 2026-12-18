@@ -7,8 +7,25 @@ import { getEvents } from '@/lib/api/events'
 import { eventOrderIndex } from '@/lib/eventOrder'
 import type { Event } from '@/types'
 
+/** Today's date in India as YYYY-MM-DD. */
+function todayInIndia(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+}
+
 /**
- * Events directory. Picking an event opens the shared event popup (details, rules, register);
+ * An event is over once it is marked completed, or every session date is before today. A postponed
+ * session (new date not set yet) keeps it listed, and moving a date to later brings it back.
+ */
+function isEventOver(e: Event, today: string): boolean {
+  if (e.status === 'completed') return true
+  const slots = e.schedule_slots ?? []
+  if (slots.length === 0) return false
+  if (slots.some((s) => s.status === 'rescheduled')) return false
+  return slots.every((s) => !!s.slot_date && s.slot_date < today)
+}
+
+/**
+ * Events directory. Events that are already over are left out of the list. Picking an event opens the shared event popup (details, rules, register);
  * the open event lives in the URL (?event=slug) so it can be linked to and survives sign-in.
  */
 export default function EventsPage() {
@@ -23,7 +40,9 @@ export default function EventsPage() {
 
   const eventsByCategory = useMemo(() => {
     const grouped: Record<string, Event[]> = { arts: [], literature: [], stage: [], theatre: [], 'special-events': [] }
+    const today = todayInIndia()
     for (const ev of events) {
+      if (isEventOver(ev, today)) continue
       const slug = ev.category?.slug || 'special-events'
       ;(grouped[slug] ??= []).push(ev)
     }

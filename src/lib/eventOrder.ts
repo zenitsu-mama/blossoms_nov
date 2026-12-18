@@ -5,6 +5,7 @@ const EVENT_ORDER = [
   'digital-poster-making', 'greeting-card', 'pot-art', 'pencil-sketching', 'reel-making', 'collage',
   'mehendi-design', 'rangoli-design', 'painting', 'photography',
   'quiz', 'pot-pourri', 'extempore', 'dumb-charades', 'air-crash-shipwreck', 'debate', 'jam', 'creative-writing',
+  'poem-writing', 'essay-writing', 'short-story-writing',
   'impulse', 'indian-dance-classical-group', 'non-theme', 'bob-w', 'bob-i', 'western-acoustic',
   'western-singing-solo', 'indian-folk-film-singing-solo', 'dance-duet',
   'mono-act', 'proscenium', 'street-play', 'short-film-making', 'mime',

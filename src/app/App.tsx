@@ -28,6 +28,7 @@ import { getAnnouncements } from '@/lib/api/announcements'
 
 const DesignSystemPage    = lazy(() => import('@/features/public/DesignSystemPage'))
 const ScoreboardPage      = lazy(() => import('@/features/scoreboard/ScoreboardPage'))
+const ReportsPage         = lazy(() => import('@/features/reports/ReportsPage'))
 
 // Student pages (lazy loaded)
 const StudentDashboard    = lazy(() => import('@/features/student/StudentDashboard'))
@@ -50,6 +51,7 @@ const AdminExports        = lazy(() => import('@/features/admin/AdminExports'))
 const AdminWinners        = lazy(() => import('@/features/admin/AdminWinners'))
 const AdminAudit          = lazy(() => import('@/features/admin/AdminAudit'))
 const AdminPointsTeams    = lazy(() => import('@/features/admin/AdminPointsTeams'))
+const AdminReports        = lazy(() => import('@/features/admin/AdminReports'))
 
 // After any save succeeds (attendance, event edits, winners, …) every loaded list is refetched, so other pages
 // never show data from before the save. Lists on screen refetch now; the rest refetch when next opened.
@@ -146,6 +148,7 @@ export default function App() {
               <Route path="contact" element={<Navigate to="/" replace />} />
               <Route path="about" element={<Navigate to="/" replace />} />
               <Route path="gallery" element={<GalleryPage />} />
+              <Route path="reports" element={<ReportsPage />} />
               {/* Results is hidden on the live site while it is being built (see lib/features.ts). */}
               <Route path="winners" element={SHOW_RESULTS ? <WinnersPage /> : <Navigate to="/" replace />} />
               <Route path="results" element={<Navigate to={SHOW_RESULTS ? '/winners' : '/'} replace />} />
@@ -180,6 +183,7 @@ export default function App() {
               <Route path="defaulters" element={<AdminDefaulters />} />
               <Route path="exports" element={<AdminExports />} />
               <Route path="winners" element={<AdminWinners />} />
+              <Route path="reports" element={<AdminReports />} />
               <Route path="content" element={<Navigate to="/admin/winners" replace />} />
               <Route path="audit" element={<AdminAudit />} />
             </Route>
