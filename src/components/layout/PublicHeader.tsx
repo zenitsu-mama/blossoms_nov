@@ -14,7 +14,6 @@ const NAV_LINKS: NavItem[] = [
   // Always listed: shows "coming soon" until an admin switches the scoreboard on.
   { label: 'Scoreboard',   href: '/scoreboard' },
   { label: 'Results',      href: '/winners' },
-  { label: 'Reports',      href: '/reports' },
   { label: 'Gallery',      href: '/gallery' },
   { label: 'Notice Board', href: '/announcements' },
   { label: 'Meet the Team', href: '/team' },

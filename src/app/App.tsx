@@ -28,7 +28,6 @@ import { getAnnouncements } from '@/lib/api/announcements'
 
 const DesignSystemPage    = lazy(() => import('@/features/public/DesignSystemPage'))
 const ScoreboardPage      = lazy(() => import('@/features/scoreboard/ScoreboardPage'))
-const ReportsPage         = lazy(() => import('@/features/reports/ReportsPage'))
 
 // Student pages (lazy loaded)
 const StudentDashboard    = lazy(() => import('@/features/student/StudentDashboard'))
@@ -148,7 +147,7 @@ export default function App() {
               <Route path="contact" element={<Navigate to="/" replace />} />
               <Route path="about" element={<Navigate to="/" replace />} />
               <Route path="gallery" element={<GalleryPage />} />
-              <Route path="reports" element={<ReportsPage />} />
+              <Route path="reports" element={<Navigate to="/admin/reports" replace />} />
               {/* Results is hidden on the live site while it is being built (see lib/features.ts). */}
               <Route path="winners" element={SHOW_RESULTS ? <WinnersPage /> : <Navigate to="/" replace />} />
               <Route path="results" element={<Navigate to={SHOW_RESULTS ? '/winners' : '/'} replace />} />

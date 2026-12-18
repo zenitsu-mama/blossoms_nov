@@ -21,8 +21,16 @@ export interface EventReport {
 
 const SELECT = 'event_id, storage_path, file_name, file_size, updated_at, event:events(id, title, slug, category:event_categories(name, slug))'
 
-export function reportUrl(path: string): string {
-  return supabase.storage.from(REPORTS_BUCKET).getPublicUrl(path).data.publicUrl
+/**
+ * The bucket is private (migration 042): files open through a signed link that works for one hour.
+ * Only signed-in admins can make one. Pass a file name to get a link that downloads instead of opening.
+ */
+export async function signedReportUrl(path: string, downloadAs?: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(REPORTS_BUCKET)
+    .createSignedUrl(path, 60 * 60, downloadAs ? { download: downloadAs } : undefined)
+  if (error || !data) throw new Error(error?.message ?? 'Could not open the report.')
+  return data.signedUrl
 }
 
 export function formatBytes(n: number): string {
@@ -30,7 +38,7 @@ export function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Every uploaded report with its event. Reports for events the visitor can't see come back with event = null. */
+/** Every uploaded report with its event. Admins only: anyone else gets an empty list. */
 export async function listReports(): Promise<EventReport[]> {
   if (!isSupabaseConfigured) return []
   const { data, error } = await supabase.from('event_reports').select(SELECT)
